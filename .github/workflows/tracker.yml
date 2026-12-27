@@ -2,7 +2,7 @@ name: Amazon food price tracker
 
 on:
   schedule:
-    - cron: "40 * * * *"
+    - cron: "40 */2 * * *"     # كل ساعتين عند الدقيقة 40 (بتوقيت UTC)
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -34,12 +34,17 @@ jobs:
           key: tracker-state-${{ github.run_id }}
           restore-keys: tracker-state-
 
+      # تأخير عشوائي حتى 10 دقائق كي لا يبدأ كل تشغيل في الدقيقة نفسها
+      - name: Random start delay
+        if: github.event_name == 'schedule'
+        run: sleep $((RANDOM % 600))
+
       - name: Run tracker
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PYTHONUTF8: "1"
-        run: python price_tracker.py --limit 120 --min-delay 12 --max-delay 20
+        run: python price_tracker.py --limit 50 --min-delay 15 --max-delay 30
 
       - name: Save state
         if: always()
